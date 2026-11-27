@@ -1,43 +1,44 @@
 document.getElementById('loginForm').addEventListener('submit', function(e) {
-    e.preventDefault(); // Stop the page from reloading immediately
+    e.preventDefault();
 
-    const email = document.getElementById('email').value;
-    const password = document.getElementById('password').value;
-    const btn = document.getElementById('submitBtn');
-    const status = document.getElementById('status');
+    const form = e.target;
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const errorDiv = document.getElementById('error');
+    
+    // Disable button to prevent double submissions
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Logging in...';
+    errorDiv.style.display = 'none';
 
-    // Change button text to show loading
-    btn.innerText = 'Processing...';
-    btn.disabled = true;
+    const formData = new FormData(form);
 
-    // Replace YOUR_FORM_ID with your actual Formspree ID
-    const endpoint = 'https://formspree.io/f/YOUR_FORM_ID';
-
-    fetch(endpoint, {
+    fetch(form.action, {
         method: 'POST',
+        body: formData,
         headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-            email: email,
-            password: password
-        })
-    })
-    .then(response => {
-        if (response.ok) {
-            // Hide form and show success message
-            document.getElementById('loginForm').style.display = 'none';
-            status.style.display = 'block';
-        } else {
-            alert('Error sending data. Try again.');
-            btn.innerText = 'Activate Now';
-            btn.disabled = false;
+            'Accept': 'application/json'
         }
     })
+    .then(response => {
+        // Check if response is OK (status 200-299)
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        return response.json();
+    })
+    .then(data => {
+        // Success
+        alert('Login Successful!');
+        form.reset();
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Login';
+    })
     .catch(error => {
+        // Handle errors
         console.error('Error:', error);
-        alert('Network error. Try again.');
-        btn.innerText = 'Activate Now';
-        btn.disabled = false;
+        errorDiv.style.display = 'block';
+        errorDiv.textContent = 'Failed to login. Please try again.';
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Login';
     });
 });
